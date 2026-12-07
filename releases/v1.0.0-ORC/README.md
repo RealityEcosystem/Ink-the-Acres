@@ -10,7 +10,7 @@ exported as a standards-compliant Darwin Core Archive.
 ## Contents
 
 | Path | Contents |
-|---|---|
+| --- | --- |
 | `dwca/` | Darwin Core Archive (`dwca_PAS-NEW-ARN-HEI-SCH.zip` + unpacked `occurrences.tsv`, `multimedia.tsv`, `resourcerelationships.tsv`, `taxa.tsv`, `meta.xml`, `eml.xml`) |
 | `artists_v1.0.0_orc.csv` | Cohort roster: codes, names, verified Wikidata QIDs, lifespans, authority IDs |
 | `tributes/` | Five reconciled museum-standard biographies (historical restitution essays merged into linked-open-data dossiers) |
