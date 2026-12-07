@@ -4,7 +4,7 @@
 
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24722017-blue)](https://doi.org/10.5281/zenodo.24722017)
 
-### Canonical Links & Provenance
+## Canonical Links & Provenance
 
 - **Project Repository:** [RealityEcosystem/Ink-the-Acres](https://github.com/RealityEcosystem/Ink-the-Acres)
 - **Open-Science Archive (DOI):** [`10.5281/zenodo.24722017`](https://doi.org/10.5281/zenodo.24722017)
@@ -31,7 +31,7 @@ Collection 0018) — artists whose names were historically erased,
 misindexed, or subsumed under institutional USDA authorship:
 
 | Code | Artist | Years | Wikidata |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | PAS | Deborah Griscom Passmore | 1840–1911 | [Q17421698](https://www.wikidata.org/wiki/Q17421698) |
 | NEW | Amanda Almira Newton | ca. 1860–1943 | [Q19666777](https://www.wikidata.org/wiki/Q19666777) |
 | ARN | Mary Daisy Arnold | ca. 1873–1955 | [Q21078944](https://www.wikidata.org/wiki/Q21078944) |
@@ -57,7 +57,7 @@ misindexed, or subsumed under institutional USDA authorship:
 
 ## Repository layout
 
-```
+```text
 releases/v1.0.0-ORC/   the complete release bundle (DwC-A + tributes + roster)
 CITATION.cff           citation metadata (DOI-stamped)
 codemeta.json          CodeMeta JSON-LD metadata
