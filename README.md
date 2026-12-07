@@ -4,9 +4,13 @@
 
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24722017-blue)](https://doi.org/10.5281/zenodo.24722017)
 
-**Links:** [Zenodo release](https://doi.org/10.5281/zenodo.24722017) ·
-[Hugging Face — RealityEcosystem](https://huggingface.co/RealityEcosystem) ·
-[GitHub](https://github.com/RealityEcosystem/Ink-the-Acres)
+### Canonical Links & Provenance
+
+- **Project Repository:** [RealityEcosystem/Ink-the-Acres](https://github.com/RealityEcosystem/Ink-the-Acres)
+- **Open-Science Archive (DOI):** [`10.5281/zenodo.24722017`](https://doi.org/10.5281/zenodo.24722017)
+- **Hugging Face Organization:** [RealityEcosystem](https://huggingface.co/RealityEcosystem)
+- **Principal Architect (ORCID):** [`0009-0006-1210-3412`](https://orcid.org/0009-0006-1210-3412)
+- **Wikidata Authority Crosswalk:** [`User:CrosswalkArchivist`](https://www.wikidata.org/wiki/User:CrosswalkArchivist)
 
 Ink the Acres is a curated digital archive of historical botanical and
 zoological illustration, built around a simple promise: **find something
