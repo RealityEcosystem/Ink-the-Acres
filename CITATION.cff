@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it as below."
+title: "Ink the Acres — v1.0.0-ORC: The Disappearing Orchards"
+type: dataset
+authors:
+  - family-names: Haschke
+    given-names: Dan
+    orcid: "https://orcid.org/0009-0006-1210-3412"
+affiliation: "Reality Ecosystem"
+date-released: "2026-12-07"
+license: "cc-by-4.0"
+doi: "10.5281/zenodo.24722017"
+repository-code: "https://github.com/RealityEcosystem/InktheAcres"
+keywords:
+  - historical botanical illustration
+  - pomology
+  - USDA Pomological Watercolor Collection
+  - women naturalists
+  - Darwin Core Archive
+  - public domain art
+abstract: >-
+  v1.0.0-ORC release cohort of the Ink the Acres archive: 5,108
+  master assets by the five women illustrators of the USDA Pomological
+  Watercolor Collection (Deborah Griscom Passmore, Amanda Almira Newton,
+  Mary Daisy Arnold, Bertha Heiges, Ellen Isham Schutt), plus their
+  registered media variants and ecosystem relationship graph, exported
+  as a Darwin Core Archive.
