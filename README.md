@@ -2,6 +2,12 @@
 
 *A provenance-first natural-history archive — Reality Ecosystem.*
 
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24722017-blue)](https://doi.org/10.5281/zenodo.24722017)
+
+**Links:** [Zenodo release](https://doi.org/10.5281/zenodo.24722017) ·
+[Hugging Face — RealityEcosystem](https://huggingface.co/RealityEcosystem) ·
+[GitHub](https://github.com/RealityEcosystem/Ink-the-Acres)
+
 Ink the Acres is a curated digital archive of historical botanical and
 zoological illustration, built around a simple promise: **find something
 exceptional, understand exactly what it is, and use it without
