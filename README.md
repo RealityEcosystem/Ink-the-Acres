@@ -2,12 +2,12 @@
 
 *A provenance-first natural-history archive — Reality Ecosystem.*
 
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24722017-blue)](https://doi.org/10.5281/zenodo.24722017)
+[![DOI][https://doi.org/10.5281/zenodo.24722016](https://doi.org/10.5281/zenodo.24722016)
 
 ## Canonical Links & Provenance
 
 - **Project Repository:** [RealityEcosystem/Ink-the-Acres](https://github.com/RealityEcosystem/Ink-the-Acres)
-- **Open-Science Archive (DOI):** [https://doi.org/10.5281/zenodo.25025232](https://doi.org/10.5281/zenodo.25025232)
+- **Open-Science Archive (DOI):** [https://doi.org/10.5281/zenodo.24722016](https://doi.org/10.5281/zenodo.24722016)
 - **Master DOI (all releases):** [`10.5281/zenodo.24722016`](https://doi.org/10.5281/zenodo.24722016)
 - **Hugging Face Organization:** [RealityEcosystem](https://huggingface.co/RealityEcosystem)
 - **Principal Architect (ORCID):** [`0009-0006-1210-3412`](https://orcid.org/0009-0006-1210-3412)
