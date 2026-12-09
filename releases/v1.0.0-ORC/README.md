@@ -1,6 +1,8 @@
 # Ink the Acres — v1.0.0-ORC: The Disappearing Orchards
 
 **Release:** v1.0.0-ORC · **Date:** 2026-12-07 · **License:** CC-BY-4.0
+**Master DOI (all Ink the Acres releases):** `10.5281/zenodo.24722016`
+
 **DOI:** `10.5281/zenodo.24722017` (reserved 2026-12-07)
 
 The first public cohort of the Ink the Acres archive: the five women

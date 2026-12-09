@@ -8,6 +8,7 @@
 
 - **Project Repository:** [RealityEcosystem/Ink-the-Acres](https://github.com/RealityEcosystem/Ink-the-Acres)
 - **Open-Science Archive (DOI):** [https://doi.org/10.5281/zenodo.25025232](https://doi.org/10.5281/zenodo.25025232)
+- **Master DOI (all releases):** [`10.5281/zenodo.24722016`](https://doi.org/10.5281/zenodo.24722016)
 - **Hugging Face Organization:** [RealityEcosystem](https://huggingface.co/RealityEcosystem)
 - **Principal Architect (ORCID):** [`0009-0006-1210-3412`](https://orcid.org/0009-0006-1210-3412)
 - **Wikidata Authority Crosswalk:** [`User:CrosswalkArchivist`](https://www.wikidata.org/wiki/User:CrosswalkArchivist)
