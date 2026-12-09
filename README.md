@@ -2,7 +2,7 @@
 
 *A provenance-first natural-history archive — Reality Ecosystem.*
 
-[![DOI][https://doi.org/10.5281/zenodo.24722016](https://doi.org/10.5281/zenodo.24722016)
+[![DOI]][https://doi.org/10.5281/zenodo.24722016](https://doi.org/10.5281/zenodo.24722016)
 
 ## Canonical Links & Provenance
 
