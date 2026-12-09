@@ -3,10 +3,10 @@
   "@type": "Dataset",
   "name": "Ink the Acres — v1.0.0-ORC: The Disappearing Orchards",
   "description": "v1.0.0-ORC release cohort of the Ink the Acres archive: 5,108 master assets by the five women illustrators of the USDA Pomological Watercolor Collection, exported as a Darwin Core Archive with registered media variants and ecosystem relationships.",
-  "version": "1.0.0-ORC",
+  "version": "1.0.1-ORC",
   "datePublished": "2026-12-07",
   "license": "https://creativecommons.org/licenses/by/4.0/",
-  "identifier": "10.5281/zenodo.24722017",
+  "identifier": "10.5281/zenodo.25025232",
   "codeRepository": "https://github.com/RealityEcosystem/InktheAcres",
   "author": [
     {
