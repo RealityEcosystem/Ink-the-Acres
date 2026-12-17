@@ -15,6 +15,28 @@ Field notes (schema reality):
   basisOfRecord   <- 'MaterialCitation'; dc:type <- 'StillImage'
                    (director ruling D-DWC-1, 2026-10-27)
   dynamicProperties omits 'UNLINKED' / sentinel identifiers
+  catalogNumber    <- master_assets.source_record_id when it is a USDA
+                   pomology accession (POM + 8 digits, v1.1.0-ORC ruling
+                   2026-12-12); empty otherwise. asset_id stays
+                   occurrenceID — see docs/DARWIN_CORE_TAXONOMY_MAPPING.md
+                   §10 for the accession/creator-code/SKU namespaces.
+  recordedByID     <- http://www.wikidata.org/entity/<QID> for verified
+                   artist_authority QIDs (UNLINKED/sentinel -> empty);
+                   dynamicProperties keeps ULAN/VIAF but no longer
+                   duplicates the Wikidata QID.
+  eventDate        <- master_assets.year normalized (float '.0' stripped,
+                   ranges preserved, unknown -> empty).
+  multimedia       identifier <- asset_variants.sku; accessURI <-
+                   destination_relative_path (archive-relative file ref).
+  resourcerelationships rows anchor coreid on the link's dst (object /
+                   specimen-of-record) with relatedResourceID = src;
+                   TAXON/HABITAT labels are symmetric.
+  --exclude-variant-stages  omits stages (e.g. HAL,COL) from
+                   multimedia.tsv for cohort releases.
+  --artist-codes   cohort exports are closed-world: resourcerelationships
+                   keeps only links whose endpoints both occur in the same
+                   occurrences.tsv. ORB blossom accession aliases resolve to
+                   canonical artist_authority for recordedBy/LOD fields.
   scientificName  <- master_assets.normalized_binomial
                    (no `canonical_name` column exists)
   taxa.scientificName <- master_asset_figures.normalized_binomial
@@ -32,6 +54,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import sqlite3
 import sys
 import zipfile
@@ -44,8 +67,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "master_archive.sqlite"
 LOG_DIR = ROOT / "logs"
 
-EXPECTED = {"occurrences": 7938, "multimedia": 31791,
-            "relationships": 70450}
+EXPECTED = {"occurrences": 7944, "multimedia": 31809,
+            "relationships": 70450}  # recaptured 2026-12-17 post SWA/MAY
 
 DWC = "http://rs.tdwg.org/dwc/terms/"
 DC = "http://purl.org/dc/terms/"
@@ -59,6 +82,10 @@ BASIS_OF_RECORD = "MaterialCitation"
 DC_TYPE = "StillImage"
 # Internal sentinels never leave the archive in exported payloads.
 SENTINELS = {"UNLINKED", "PRIMARY_NOT_SUPPLIED_IN_LITERATURE"}
+
+# USDA Pomological Watercolor Collection accession format
+# (master_assets.source_record_id on ORC rows; see mapping doc §10).
+POM_ACCESSION_RE = re.compile(r"POM\d{8}")
 
 # Human-readable bibliographic labels for collection_series slugs.
 SERIES_LABELS = {
@@ -81,7 +108,7 @@ def cohort_assets(con, artist_codes):
 def meta_xml():
     return """<?xml version="1.0" encoding="UTF-8"?>
 <archive xmlns="http://rs.tdwg.org/dwc/text/" metadata="eml.xml">
-  <core encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+  <core encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="&quot;" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
     <files><location>occurrences.tsv</location></files>
     <id index="0"/>
     <field index="0" term="http://rs.tdwg.org/dwc/terms/occurrenceID"/>
@@ -95,14 +122,16 @@ def meta_xml():
     <field index="8" term="http://rs.tdwg.org/dwc/terms/collectionCode"/>
     <field index="9" term="http://rs.tdwg.org/dwc/terms/bibliographicCitation"/>
     <field index="10" term="http://rs.tdwg.org/dwc/terms/dynamicProperties"/>
+    <field index="11" term="http://rs.tdwg.org/dwc/terms/catalogNumber"/>
+    <field index="12" term="http://rs.tdwg.org/dwc/terms/recordedByID"/>
   </core>
-  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Taxon">
+  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="&quot;" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Taxon">
     <files><location>taxa.tsv</location></files>
     <coreid index="0"/>
     <field index="1" term="http://rs.tdwg.org/dwc/terms/taxonID"/>
     <field index="2" term="http://rs.tdwg.org/dwc/terms/scientificName"/>
   </extension>
-  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" ignoreHeaderLines="1" rowType="http://rs.gbif.org/terms/1.0/Multimedia">
+  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="&quot;" ignoreHeaderLines="1" rowType="http://rs.gbif.org/terms/1.0/Multimedia">
     <files><location>multimedia.tsv</location></files>
     <coreid index="0"/>
     <field index="1" term="http://purl.org/dc/terms/identifier"/>
@@ -110,8 +139,9 @@ def meta_xml():
     <field index="3" term="http://purl.org/dc/terms/format"/>
     <field index="4" term="http://rs.tdwg.org/dwc/terms/hashFunction"/>
     <field index="5" term="http://rs.tdwg.org/dwc/terms/hashValue"/>
+    <field index="6" term="http://purl.org/dc/terms/accessURI"/>
   </extension>
-  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/ResourceRelationship">
+  <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="&quot;" ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/ResourceRelationship">
     <files><location>resourcerelationships.tsv</location></files>
     <coreid index="0"/>
     <field index="1" term="http://rs.tdwg.org/dwc/terms/resourceRelationshipID"/>
@@ -122,7 +152,16 @@ def meta_xml():
 """
 
 
-def eml_xml(today):
+def eml_xml(today, cohort_scoped=False):
+    scope_note = ""
+    if cohort_scoped:
+        scope_note = """
+      <para>Scope Note: This package is a cohort-scoped release. To preserve strict
+      Darwin Core referential integrity, resourcerelationships.tsv is filtered to
+      closed-world relationships in which both resourceID and relatedResourceID
+      resolve within this package's occurrences.tsv; cross-collection ecological
+      links are retained in the master archive and emitted in multi-collection
+      releases.</para>"""
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <eml:eml xmlns:eml="https://eml.ecoinformatics.org/eml-2.2.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -131,8 +170,11 @@ def eml_xml(today):
   <dataset>
     <title>Ink the Acres — Historical Female Botanical &amp; Zoological Illustration Archive</title>
     <creator>
-      <individualName><surName>The Director</surName></individualName>
+      <individualName>
+        <givenName>Dan</givenName><surName>Haschke</surName>
+      </individualName>
       <organizationName>Ink the Acres</organizationName>
+      <userId label="ORCID">https://orcid.org/0009-0006-1210-3412</userId>
     </creator>
     <metadataProvider>
       <organizationName>Ink the Acres</organizationName>
@@ -150,10 +192,12 @@ def eml_xml(today):
       ecosystem relationship graph. Artist authority records are
       reconciled to Wikidata QIDs, Getty ULAN, and VIAF identifiers
       (exposed in dynamicProperties; unlinked identifiers are omitted
-      rather than emitted as placeholders). Records whose common names are
+      rather than emitted as placeholders). ORC plates carry the USDA
+      Pomological Watercolor accession (POM########) as dwc:catalogNumber.
+      Records whose common names are
       absent in the primary literature carry
       common_name_status='NOT_SUPPLIED_IN_LITERATURE' and emit an
-      empty vernacularName rather than a sentinel value.</para>
+      empty vernacularName rather than a sentinel value.</para>{scope_note}
     </abstract>
     <intellectualRights>
       <para>This work is licensed under a
@@ -191,53 +235,74 @@ def eml_xml(today):
       </taxonomicCoverage>
     </coverage>
     <contact>
-      <individualName><surName>The Director</surName></individualName>
+      <individualName>
+        <givenName>Dan</givenName><surName>Haschke</surName>
+      </individualName>
       <organizationName>Ink the Acres</organizationName>
+      <userId label="ORCID">https://orcid.org/0009-0006-1210-3412</userId>
     </contact>
   </dataset>
 </eml:eml>
 """
 
 
-def tsv_header(cols):
-    return "\t".join(cols) + "\n"
+def clean_event_date(year):
+    """Normalize master_assets.year for dwc:eventDate.
+
+    Emits a clean year or ISO-style value; strips float artifacts
+    ('1891.0' -> '1891'); leaves genuine ranges ('1829-1847') intact;
+    returns '' for NULL/sentinel/empty (genuinely unknown)."""
+    if year is None:
+        return ""
+    s = str(year).strip()
+    if not s or s in SENTINELS:
+        return ""
+    if re.fullmatch(r"\d+\.0+", s):
+        s = s.split(".")[0]
+    return s
+
+
+def wikidata_uri(qid):
+    """dwc:recordedByID value for a verified artist_authority QID."""
+    if not qid or qid in SENTINELS:
+        return ""
+    return f"http://www.wikidata.org/entity/{qid}"
 
 
 def build_occurrences(con, out, cohort=None):
     cols = ["occurrenceID", "basisOfRecord", "type", "scientificName",
             "verbatimScientificName", "vernacularName", "recordedBy",
             "eventDate", "collectionCode", "bibliographicCitation",
-            "dynamicProperties"]
-    out.write(tsv_header(cols))
-    n = 0
-    sql = """SELECT m.asset_id, m.kingdom, m.normalized_binomial,
+            "dynamicProperties", "catalogNumber", "recordedByID"]
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(cols)
+    select = """SELECT m.asset_id, m.kingdom, m.normalized_binomial,
                   m.binomial_raw, m.common_name, m.common_name_status,
                   m.year, m.source_publication, m.source_record_id,
                   m.collection_series,
                   CASE WHEN a.full_name = 'PRIMARY_NOT_SUPPLIED_IN_LITERATURE'
                        THEN a.canonical_display_name ELSE a.full_name END,
-                  a.wikidata_qid, a.ulan_id, a.viaf_id, m.artist_code
+                  a.wikidata_qid, a.ulan_id, a.viaf_id,
+                  COALESCE(aa.canonical_artist_code, m.artist_code),
+                  m.artist_code
            FROM master_assets m
+           LEFT JOIN artist_authority_aliases aa
+             ON aa.alias_code = m.artist_code
+            AND aa.context_scope = 'ORB_ACCESSION'
+            AND m.collection_series = 'orchard_spring_blossoms'
            LEFT JOIN artist_authority a
-             ON a.canonical_artist_code = m.artist_code
-           ORDER BY m.asset_id"""
+             ON a.canonical_artist_code =
+                COALESCE(aa.canonical_artist_code, m.artist_code)"""
     if cohort is not None:
         marks = ",".join("?" for _ in cohort)
-        sql = ("SELECT m.asset_id, m.kingdom, m.normalized_binomial, "
-               "m.binomial_raw, m.common_name, m.common_name_status, "
-               "m.year, m.source_publication, m.source_record_id, "
-               "m.collection_series, "
-               "CASE WHEN a.full_name = 'PRIMARY_NOT_SUPPLIED_IN_LITERATURE' "
-               "THEN a.canonical_display_name ELSE a.full_name END, "
-               "a.wikidata_qid, a.ulan_id, a.viaf_id, m.artist_code "
-               "FROM master_assets m LEFT JOIN artist_authority a "
-               "ON a.canonical_artist_code = m.artist_code "
-               f"WHERE m.artist_code IN ({marks}) ORDER BY m.asset_id")
-        rows = con.execute(sql, sorted(cohort))
+        rows = con.execute(
+            select + f" WHERE m.artist_code IN ({marks}) "
+                     "ORDER BY m.asset_id", sorted(cohort))
     else:
-        rows = con.execute(sql)
+        rows = con.execute(select + " ORDER BY m.asset_id")
+    n = 0
     for (aid, kingdom, sci, verbatim, cn, st, year, pub, rec_id,
-         series, full, qid, ulan, viaf, acode) in rows:
+         series, full, qid, ulan, viaf, acode, source_acode) in rows:
         vern = "" if (cn is None or st == "NOT_SUPPLIED_IN_LITERATURE") \
             else cn
         # bibliographicCitation: prefer source_publication; fall back to
@@ -251,38 +316,56 @@ def build_occurrences(con, out, cohort=None):
         dyn = json.dumps({k: v for k, v in (
             ("common_name_status", st),
             ("artist_code", acode),
-            ("artist_wikidata_qid", qid),
+            ("artist_source_code",
+             source_acode if source_acode != acode else None),
             ("artist_ulan_id", ulan),
             ("artist_viaf_id", viaf),
             ("collection_series", series),
             ("source_record_id", rec_id)) if v and v not in SENTINELS},
             separators=(",", ":"))
-        out.write("\t".join([
+        # catalogNumber: institutional accession only. USDA pomology
+        # POM######## accessions are promoted from source_record_id
+        # (v1.1.0-ORC); every other row emits empty rather than
+        # duplicating occurrenceID.
+        cat = rec_id if rec_id and POM_ACCESSION_RE.fullmatch(rec_id) \
+            else ""
+        writer.writerow([
             aid, BASIS_OF_RECORD, DC_TYPE, sci or "", verbatim or "",
             vern, full or "",
-            str(year) if year else "",
-            kingdom or "", citation, dyn]) + "\n")
+            clean_event_date(year),
+            kingdom or "", citation, dyn, cat,
+            wikidata_uri(qid)])
         n += 1
     return n
 
 
-def build_multimedia(con, out, asset_ids=None):
+def build_multimedia(con, out, asset_ids=None, exclude_stages=None):
     cols = ["coreid", "identifier", "type", "format",
-            "hashFunction", "hashValue"]
-    out.write(tsv_header(cols))
+            "hashFunction", "hashValue", "accessURI"]
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(cols)
     n = 0
-    sql = ("SELECT v.asset_id, v.sku, v.sha256 FROM asset_variants v "
-           "ORDER BY v.sku")
+    excl = (f" AND v.stage NOT IN ({','.join('?' for _ in exclude_stages)})"
+            if exclude_stages else "")
+    params = []
+    if exclude_stages:
+        params.extend(exclude_stages)
     if asset_ids is not None:
         marks = ",".join("?" for _ in asset_ids)
-        sql = ("SELECT v.asset_id, v.sku, v.sha256 FROM asset_variants v "
-               f"WHERE v.asset_id IN ({marks}) ORDER BY v.sku")
-        rows = con.execute(sql, sorted(asset_ids))
+        sql = ("SELECT v.asset_id, v.sku, v.sha256, v.destination_relative_path "
+               "FROM asset_variants v "
+               f"WHERE v.asset_id IN ({marks}){excl} ORDER BY v.sku")
+        rows = con.execute(sql, sorted(asset_ids) + params)
     else:
-        rows = con.execute(sql)
-    for aid, sku, sha in rows:
-        out.write("\t".join([aid, sku, "StillImage", "image/png",
-                             "SHA-256", sha or ""]) + "\n")
+        sql = ("SELECT v.asset_id, v.sku, v.sha256, v.destination_relative_path "
+               f"FROM asset_variants v WHERE 1=1{excl} ORDER BY v.sku")
+        rows = con.execute(sql, params)
+    for aid, sku, sha, dst in rows:
+        # identifier = variant SKU (file identifier, mapping doc §10.3);
+        # accessURI = archive-relative destination path of the derivative
+        # file (repo-relative, not a RAW path).
+        writer.writerow([aid, sku, "StillImage", "image/png",
+                         "SHA-256", sha or "", dst or ""])
         n += 1
     return n
 
@@ -290,31 +373,41 @@ def build_multimedia(con, out, asset_ids=None):
 def build_relationships(con, out, asset_ids=None):
     cols = ["coreid", "resourceRelationshipID", "relatedResourceID",
             "relationshipOfResource"]
-    out.write(tsv_header(cols))
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(cols)
     n = 0
     sql = ("SELECT src_asset_id, link_id, dst_asset_id, link_type "
            "FROM ecosystem_links ORDER BY link_id")
     if asset_ids is not None:
-        # cohort-scoped: at least one endpoint must be a cohort asset
-        # (ecosystem_links endpoints can be anchors/taxa outside the cohort)
+        # closed-world cohort export: both endpoints must be cohort assets
         marks = ",".join("?" for _ in asset_ids)
         ids = sorted(asset_ids)
         sql = ("SELECT src_asset_id, link_id, dst_asset_id, link_type "
                "FROM ecosystem_links "
                f"WHERE src_asset_id IN ({marks}) "
-               f"OR dst_asset_id IN ({marks}) ORDER BY link_id")
+               f"AND dst_asset_id IN ({marks}) ORDER BY link_id")
         rows = con.execute(sql, ids + ids)
     else:
         rows = con.execute(sql)
     for src, lid, dst, lt in rows:
-        out.write("\t".join([src, lid, dst, lt]) + "\n")
+        # DwC ResourceRelationship reads "coreid --relationshipOfResource-->
+        # relatedResourceID". ecosystem_links are authored src->dst with
+        # src as the asserting companion (e.g. ORB blossom verified
+        # against the ORC fruit specimen). The exported row is anchored
+        # on the link's object (dst — the specimen of record, e.g. the
+        # ORC pomology plate) pointing back to the src companion;
+        # relationshipOfResource values (TAXON/HABITAT) are symmetric
+        # labels, so no term inversion is required. Both endpoints are
+        # still validated closed-world against occurrences.tsv.
+        writer.writerow([dst, lid, src, lt])
         n += 1
     return n
 
 
 def build_taxa(con, out, asset_ids=None):
     cols = ["coreid", "taxonID", "scientificName"]
-    out.write(tsv_header(cols))
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(cols)
     n = 0
     sql = ("SELECT asset_id, figure_id, normalized_binomial "
            "FROM master_asset_figures ORDER BY figure_id")
@@ -327,9 +420,29 @@ def build_taxa(con, out, asset_ids=None):
     else:
         rows = con.execute(sql)
     for aid, fid, sci in rows:
-        out.write("\t".join([aid, fid, sci or ""]) + "\n")
+        writer.writerow([aid, fid, sci or ""])
         n += 1
     return n
+
+
+def tsv_rows(text):
+    return csv.reader(io.StringIO(text), delimiter="\t")
+
+
+def closed_world_missing(parts):
+    occ = tsv_rows(parts["occurrences.tsv"])
+    next(occ, None)
+    occurrence_ids = {r[0] for r in occ if r}
+    rel = tsv_rows(parts["resourcerelationships.tsv"])
+    next(rel, None)
+    missing = []
+    for r in rel:
+        if len(r) < 3:
+            continue
+        for endpoint in (r[0], r[2]):
+            if endpoint not in occurrence_ids:
+                missing.append((r[1], endpoint))
+    return missing
 
 
 def preview(text, k=3):
@@ -342,9 +455,15 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--output-dir", default=None)
     ap.add_argument("--artist-codes", default=None,
-                    help="comma-separated artist codes (e.g. "
-                         "PAS,NEW,ARN,HEI,SCH) to scope the export to a "
-                         "release cohort; omit for the full archive")
+                    help="comma-separated master_assets.artist_code values "
+                         "(canonical codes plus ORB accession aliases such "
+                         "as APR,BEH,DGP,EBR,LWL,MDA,TWN,WAL) to scope the "
+                         "export to a release cohort; omit for the full "
+                         "archive")
+    ap.add_argument("--exclude-variant-stages", default=None,
+                    help="comma-separated asset_variants.stage values to "
+                         "omit from multimedia.tsv (e.g. HAL,COL for the "
+                         "v1.1.0-ORC cohort export)")
     args = ap.parse_args()
     if not args.dry_run and not args.output_dir:
         ap.error("specify --dry-run or --output-dir")
@@ -355,6 +474,10 @@ def main():
     artist_codes = ([c.strip() for c in args.artist_codes.split(",")
                      if c.strip()] if args.artist_codes else None)
     asset_ids = cohort_assets(con, artist_codes) if artist_codes else None
+    exclude_stages = ([s.strip() for s in
+                       args.exclude_variant_stages.split(",")
+                       if s.strip()]
+                      if args.exclude_variant_stages else None)
     parts = {}
     counts = {}
 
@@ -367,12 +490,17 @@ def main():
         buf = io.StringIO()
         if name == "occurrences":
             counts[name] = builder(con, buf, artist_codes)
+        elif name == "multimedia":
+            counts[name] = builder(con, buf, asset_ids, exclude_stages)
         else:
             counts[name] = builder(con, buf, asset_ids)
         parts[fname] = buf.getvalue()
 
     parts["meta.xml"] = meta_xml()
-    parts["eml.xml"] = eml_xml(today)
+    parts["eml.xml"] = eml_xml(today, cohort_scoped=bool(artist_codes))
+
+    missing_relationship_endpoints = (
+        closed_world_missing(parts) if artist_codes else [])
 
     # XML validity check
     xml_ok = True
@@ -391,6 +519,16 @@ def main():
         print(f"{k:<15}{v}{flag}")
     print(f"taxa (no fixed expectation): {counts['taxa']}")
     print(f"meta.xml valid: {xml_ok}   eml.xml valid: {xml_ok}")
+    if artist_codes:
+        if missing_relationship_endpoints:
+            print("closed-world FAIL: "
+                  f"{len(missing_relationship_endpoints)} unresolved "
+                  "relationship endpoint(s); sample: "
+                  f"{missing_relationship_endpoints[:5]}")
+        else:
+            print("closed-world relationship endpoints: OK")
+    else:
+        print("closed-world check: skipped (full archive)")
     print()
     for f in ("occurrences.tsv", "multimedia.tsv",
               "resourcerelationships.tsv", "taxa.tsv"):
@@ -403,7 +541,7 @@ def main():
         counts_ok = True  # cohort scope: EXPECTED table is full-archive only
     else:
         counts_ok = all(counts[k] == v for k, v in EXPECTED.items())
-    ok = counts_ok and xml_ok
+    ok = counts_ok and xml_ok and not missing_relationship_endpoints
     if not args.dry_run and ok:
         outdir = ROOT / args.output_dir
         outdir.mkdir(parents=True, exist_ok=True)
@@ -415,10 +553,14 @@ def main():
                 z.writestr(fname, content)
         print(f"written: {zpath} "
               f"({zpath.stat().st_size:,} bytes)")
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.joinpath(f"dwca_export_{ts}.json").write_text(json.dumps(
-        {"timestamp": ts, "dry_run": args.dry_run, "counts": counts,
+        {"timestamp": ts, "dry_run": args.dry_run,
+         "artist_codes": artist_codes, "counts": counts,
          "expected": EXPECTED, "counts_ok": counts_ok,
-         "xml_valid": xml_ok, "PASS": ok}, indent=2))
+         "xml_valid": xml_ok,
+         "closed_world_missing": len(missing_relationship_endpoints),
+         "PASS": ok}, indent=2))
     sys.exit(0 if ok else 1)
 
 
